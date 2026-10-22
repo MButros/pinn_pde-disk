@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+.jupyter/
+.virtual_documents/
+
+# Large intermediate fields from PINN runs (regenerate with rd2_newton.py).
+# The one file confirm_new_solutions.py needs by default is kept.
+*_fields.npz
+!rd2_newton_minimax1_lam0_fields.npz
+
+# LaTeX build files, if the paper is ever added
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls

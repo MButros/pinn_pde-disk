@@ -1,0 +1,6 @@
+numpy
+scipy
+pandas
+matplotlib
+torch>=2.0        # rd2_newton.py uses torch.func (vmap, jacrev)
+jupyter
