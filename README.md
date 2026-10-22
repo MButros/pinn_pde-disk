@@ -189,7 +189,8 @@ for this equation. Those results will be reported separately.
 
 ## License
 
-*To be added.*
+Released under the [MIT License](LICENSE). If you use this code or data, please cite the paper
+(see [Citation](#citation)).
 
 ## Contact
 
