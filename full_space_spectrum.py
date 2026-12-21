@@ -93,21 +93,30 @@ if __name__ == '__main__':
     ev = pd.DataFrame(ev)
     print('\nIndex changes along branches (bifurcations within the block):')
     print(ev.to_string(index=False) if len(ev) else 'none')
-    # Refine each event by bisection in lambda on the block's negative count (Newton along the branch).
-    def count(name, block, lam, a_guess):
-        a, ok = newton(a_guess, lam)
-        return spectrum(a, lam)[f'{block}_neg'], a, ok
+    # Refine each event as the root of the crossing eigenvalue itself (Newton along the branch).
+    # Earlier versions bisected on the negative count with the tolerance of spectrum(), which locates
+    # the point where the crossing eigenvalue equals -1e-6 max|eig| (about -0.005), not zero, and
+    # shifted lambda* by up to 0.02. In SO the rotation mode d/dtheta u is projected out first, so
+    # the k-th eigenvalue, k = min(neg_before, neg_after), is the one that changes sign.
+    from scipy.optimize import brentq
+    m_co = np.array([m for m, _, _ in blk['CO']])            # SO has the same (m, k) order as CO
+    def crossing(block, lam, a, k):
+        u2 = (B@a)**2
+        H = np.diag(MU[block]-lam) - 3*Bm[block].T@((WQ*u2)[:, None]*Bm[block])
+        if block == 'SO':                                     # d/dtheta cos(m theta) = -m sin(m theta)
+            t = -m_co*a; t /= np.linalg.norm(t)
+            P = np.linalg.svd(np.eye(len(t))-np.outer(t, t))[0][:, :-1]; H = P.T@H@P
+        return np.linalg.eigvalsh(H)[k]
     refined = []
     for _, e in ev.iterrows():
         lo, hi = e.lam_between; a, _ = newton(start(e.branch if e.branch != 'u_sc' else 'angular'), 0.)
         for lam in np.linspace(0, lo, 30)[1:]: a, _ = newton(a, lam)      # continue to lo
-        c_lo, a_lo, _ = count(e.branch, e.block, lo, a)
-        for _ in range(25):
-            mid = (lo+hi)/2; c, a_mid, ok = count(e.branch, e.block, mid, a_lo)
-            if c == c_lo: lo, a_lo = mid, a_mid
-            else: hi = mid
-        refined.append(dict(branch=e.branch, block=e.block, lam_star=(lo+hi)/2,
-                            L2=float(np.linalg.norm(a_lo)), neg_before=e.neg_before, neg_after=e.neg_after))
+        k = int(min(e.neg_before, e.neg_after)); cache = {'a': a}
+        def f(lam):
+            cache['a'], ok = newton(cache['a'], lam); assert ok; return crossing(e.block, lam, cache['a'], k)
+        ls = brentq(f, lo, hi, xtol=1e-12)
+        refined.append(dict(branch=e.branch, block=e.block, lam_star=ls,
+                            L2=float(np.linalg.norm(cache['a'])), neg_before=e.neg_before, neg_after=e.neg_after))
     ev = pd.DataFrame(refined)
     print('\nRefined bifurcation points (basis (14, 21)):')
     print(ev.to_string(index=False, float_format='%.5g') if len(ev) else 'none')
