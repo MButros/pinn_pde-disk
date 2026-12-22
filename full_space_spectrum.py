@@ -11,18 +11,25 @@ eigenvalues of each block are counted (the rotation zero mode in SO is reported 
 change of count in CE, SO or SE away from the fold is a symmetry-breaking bifurcation, i.e. a
 connection of the branch to solutions outside X_odd in the full space.
 
-Each event is refined by bisection in lambda.
-Outputs: full_space_spectrum.csv, full_space_events.csv.   Usage:  python full_space_spectrum.py
+Each event is refined as the root of the crossing eigenvalue.
+Usage:    python full_space_spectrum.py [n_rad=14] [m_max=21]
+Outputs:  full_space_spectrum.csv, full_space_events.csv (basis (14, 21), used for the figures), or
+          full_space_spectrum_<n_rad>_<m_max>.csv, full_space_events_<n_rad>_<m_max>.csv otherwise.
+The branch points move with the basis: lambda* on the A side is -1.6856 in (14, 21), -1.7912 in
+(20, 29) and -1.7957 in (26, 37); on the B side 12.2020, 12.2010, 12.2010; on the D3 branch
+-2.8407, -2.8589, -2.8596. The per-block negative counts do not change.
 """
 import sys
 import numpy as np, pandas as pd
 from numpy.polynomial.legendre import leggauss
 from scipy.special import jn_zeros
 from scipy.linalg import solve
-sys.argv = sys.argv[:1]
+ARGS = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a); sys.argv = sys.argv[:1]
 import rd2_unanchored as R
 
-N_RAD, M_MAX, QR, QT = 14, 21, 160, 320
+N_RAD, M_MAX = int(ARGS.get('n_rad', 14)), int(ARGS.get('m_max', 21))
+QR, QT = 160, 320                             # exact in theta for the quartic integrals up to m_max = 79
+SUFFIX = '' if (N_RAD, M_MAX) == (14, 21) else f'_{N_RAD}_{M_MAX}'
 _z, _w = leggauss(QR); _r = (_z+1)/2; _wr = _w/2; _t = 2*np.pi*np.arange(QT)/QT
 RQ, TQ = [a.ravel() for a in np.meshgrid(_r, _t, indexing='ij')]
 WQ = (_wr[:, None]*_r[:, None]*np.full((1, QT), 2*np.pi/QT)).ravel()
@@ -78,7 +85,7 @@ if __name__ == '__main__':
             if not ok: print(f'{name}: Newton failed at lambda={lam:.2f}'); break
             rows.append(dict(branch=name, lam=float(lam), L2=float(np.linalg.norm(a)), **spectrum(a, lam)))
     df = pd.DataFrame(rows).sort_values(['branch', 'lam'])
-    df.to_csv('full_space_spectrum.csv', index=False)
+    df.to_csv(f'full_space_spectrum{SUFFIX}.csv', index=False)
     pd.set_option('display.width', 250)
     show = df[df.lam.isin([-20., -10., 0., 10.]) | (df.lam > 18.)]
     print(show.to_string(index=False, float_format='%.3g'))
@@ -118,6 +125,6 @@ if __name__ == '__main__':
         refined.append(dict(branch=e.branch, block=e.block, lam_star=ls,
                             L2=float(np.linalg.norm(cache['a'])), neg_before=e.neg_before, neg_after=e.neg_after))
     ev = pd.DataFrame(refined)
-    print('\nRefined bifurcation points (basis (14, 21)):')
+    print(f'\nRefined bifurcation points (basis ({N_RAD}, {M_MAX})):')
     print(ev.to_string(index=False, float_format='%.5g') if len(ev) else 'none')
-    ev.to_csv('full_space_events.csv', index=False)
+    ev.to_csv(f'full_space_events{SUFFIX}.csv', index=False)

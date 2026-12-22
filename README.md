@@ -34,7 +34,8 @@ solutions (**A** and **B**) that the minimax PINN finds.
 - **Where they come from.** A and B lie on one branch born in a saddle-node fold at
   $\lambda^* \approx 18.54$. Within the symmetry subspace $X_{\text{odd}}$, this branch is not
   connected to the trivial solution. In the full space it has symmetry-breaking bifurcations at
-  $\lambda \approx -1.69$ and $\lambda \approx 12.20$.
+  $\lambda \approx -1.80$ and $\lambda \approx 12.20$ (converged values; the $(14,21)$ basis
+  gives $-1.69$, see `python full_space_spectrum.py n_rad=26 m_max=37`).
 
 ## Requirements
 
